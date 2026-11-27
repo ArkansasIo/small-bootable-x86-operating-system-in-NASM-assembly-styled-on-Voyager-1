@@ -34,7 +34,9 @@ start:
     mov cl, [sector]
     mov dh, [head]
     mov dl, [boot_drive]
+    push cx
     int 0x13
+    pop cx
     jc disk_error
 
     add bx, 512
