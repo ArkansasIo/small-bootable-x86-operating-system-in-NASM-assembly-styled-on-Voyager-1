@@ -8,7 +8,7 @@ kernel_entry:
     mov eax, cr0
     or eax, 1
     mov cr0, eax
-    jmp CODE_SEG:protected_entry
+    jmp CODE_SEG:(protected_entry - 0x10000)
 
 BITS 32
 protected_entry:
@@ -55,7 +55,7 @@ gdt_start:
     dq 0
 gdt_code:
     dw 0xFFFF, 0
-    db 0, 0x9A, 0xCF, 0
+    db 0x01, 0x9A, 0xCF, 0
 gdt_data:
     dw 0xFFFF, 0
     db 0, 0x92, 0xCF, 0
