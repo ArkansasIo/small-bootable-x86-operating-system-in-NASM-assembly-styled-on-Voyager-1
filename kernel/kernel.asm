@@ -4,7 +4,9 @@ ORG 0x10000
 
 kernel_entry:
     cli
-    lgdt [gdt_descriptor]
+    mov ax, 0x1000
+    mov ds, ax
+    lgdt [gdt_descriptor - 0x10000]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
