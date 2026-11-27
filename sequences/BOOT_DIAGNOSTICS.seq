@@ -1,0 +1,7 @@
+# Voyager-X86 command sequence source
+# One command per line. The final END is mandatory.
+CCS.REPORT
+FDS.SELF_TEST
+AACS.STATUS
+RTG.READ_POWER
+END

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101b">
+  <title>Voyager-X86 | Ground Control</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Voyager-X86 ground control home">
+        <span class="brand-mark">V1</span>
+        <span><strong>VOYAGER-X86</strong><small>GROUND CONTROL / SIMULATION</small></span>
+      </a>
+      <div class="top-status"><span class="live-dot"></span><span id="connection-label">CONNECTING</span><span class="divider"></span><span>LOCAL MISSION CONSOLE</span></div>
+      <div class="clock-block"><small>GROUND UTC</small><strong id="utc-clock">--:--:--</strong></div>
+    </header>
+
+    <main>
+      <section class="page-heading">
+        <div><p class="eyebrow">FLIGHT OPERATIONS <span> / </span> MISSION 01</p><h1>Systems overview</h1><p class="subheading">Subsystem status, command history, and simulated navigation state.</p></div>
+        <div class="sim-badge"><span>◆</span> SIMULATION DATA</div>
+      </section>
+
+      <section class="system-grid" id="system-grid" aria-label="Subsystem status">
+        <article class="system-card loading-card"><span class="eyebrow">FLIGHT COMPUTER</span><p>Waiting for API…</p></article>
+      </section>
+
+      <section class="main-grid">
+        <article class="panel command-panel">
+          <div class="panel-heading"><div><p class="eyebrow">COMMAND SEQUENCE</p><h2>Ground command</h2></div><span class="panel-index">01</span></div>
+          <p class="panel-copy">Commands update the simulator database and generate a recorded event.</p>
+          <form id="command-form">
+            <label for="system-select">Subsystem</label>
+            <select id="system-select" name="system_code">
+              <option value="CCS">CCS · Command computer</option><option value="FDS">FDS · Flight data</option><option value="AACS">AACS · Attitude control</option><option value="RTG">RTG · Power model</option><option value="NAV">NAV · Navigation</option>
+            </select>
+            <label for="command-select">Command</label>
+            <select id="command-select" name="command"></select>
+            <div id="rate-field" class="rate-field" hidden><label for="sample-rate">Sample rate <span>(1–10 Hz)</span></label><input id="sample-rate" type="number" min="1" max="10" value="2"></div>
+            <label for="operator-name">Operator</label>
+            <input id="operator-name" name="operator" maxlength="80" value="local-operator">
+            <button class="primary-button" type="submit"><span>TRANSMIT SIMULATED COMMAND</span><span aria-hidden="true">↗</span></button>
+          </form>
+          <p id="command-feedback" class="feedback" role="status">Commands are recorded locally.</p>
+        </article>
+
+        <article class="panel nav-panel">
+          <div class="panel-heading"><div><p class="eyebrow">NAVIGATION SERVICE</p><h2>Latest solution</h2></div><span class="panel-index">02</span></div>
+          <div id="nav-content" class="nav-content"><p class="muted">Waiting for a navigation solution…</p></div>
+          <button id="solve-button" class="secondary-button" type="button">GENERATE SIMULATED FIX <span>↗</span></button>
+        </article>
+      </section>
+
+      <section class="records-grid">
+        <article class="panel records-panel">
+          <div class="panel-heading"><div><p class="eyebrow">FLIGHT DATA SYSTEM</p><h2>Recent telemetry</h2></div><span class="panel-index">03</span></div>
+          <div class="table-wrap"><table><thead><tr><th>TIME</th><th>SYSTEM</th><th>PARAMETER</th><th>VALUE</th><th>QUALITY</th></tr></thead><tbody id="telemetry-body"><tr><td colspan="5" class="empty-row">No records yet.</td></tr></tbody></table></div>
+        </article>
+        <article class="panel records-panel event-panel">
+          <div class="panel-heading"><div><p class="eyebrow">EVENT RECORDER</p><h2>Command & event log</h2></div><span class="panel-index">04</span></div>
+          <div id="event-list" class="event-list"><p class="muted">No events recorded.</p></div>
+        </article>
+      </section>
+
+      <section class="panel command-record-panel">
+        <div class="panel-heading"><div><p class="eyebrow">COMMAND RECORDER</p><h2>Recent control history</h2></div><span class="panel-index">05</span></div>
+        <div class="table-wrap"><table><thead><tr><th>TIME</th><th>OPERATOR</th><th>SYSTEM</th><th>COMMAND</th><th>STATE</th><th>RESULT</th></tr></thead><tbody id="command-body"><tr><td colspan="6" class="empty-row">No commands recorded.</td></tr></tbody></table></div>
+      </section>
+    </main>
+
+    <footer><span>VOYAGER-X86 FLIGHT COMPUTER MODEL</span><span>VALUES ARE SIMULATED · NO SPACECRAFT LINK</span></footer>
+  </div>
+</body>
+</html>

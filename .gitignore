@@ -2,3 +2,8 @@ build/
 *.img
 *.bin
 *.iso
+output/*
+!output/.gitkeep
+ground_control/config.toml
+ground_control/__pycache__/
+ground_control/.venv/

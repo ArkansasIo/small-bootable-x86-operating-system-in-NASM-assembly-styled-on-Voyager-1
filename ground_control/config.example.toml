@@ -1,0 +1,11 @@
+[server]
+host = "127.0.0.1"
+port = 8080
+
+[mysql]
+host = "127.0.0.1"
+port = 3306
+database = "voyager_flight"
+user = "voyager_app"
+password = "SET_THIS_LOCALLY"
+connection_timeout = 5
