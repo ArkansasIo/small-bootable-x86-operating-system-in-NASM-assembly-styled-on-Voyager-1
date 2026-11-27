@@ -25,7 +25,7 @@ start:
     mov byte [track], 0
     mov byte [head], 0
     mov byte [sector], 2
-    mov cx, KERNEL_SECTORS
+    mov byte [sectors_left], KERNEL_SECTORS
 
 .read_next:
     mov ah, 0x02
@@ -34,12 +34,12 @@ start:
     mov cl, [sector]
     mov dh, [head]
     mov dl, [boot_drive]
-    push cx
     int 0x13
-    pop cx
     jc disk_error
 
     add bx, 512
+    dec byte [sectors_left]
+    jz .loaded
     inc byte [sector]
     cmp byte [sector], 19
     jb .continue
@@ -50,8 +50,9 @@ start:
     mov byte [head], 0
     inc byte [track]
 .continue:
-    loop .read_next
+    jmp .read_next
 
+.loaded:
     cli
     jmp KERNEL_SEG:0x0000
 
@@ -77,6 +78,7 @@ boot_drive db 0
 track db 0
 head db 0
 sector db 2
+sectors_left db KERNEL_SECTORS
 boot_message db 'VOYAGER-X86: loading flight computer...', 13, 10, 0
 error_message db 'Disk read error. Press a key to reboot.', 13, 10, 0
 
