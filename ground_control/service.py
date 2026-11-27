@@ -5,16 +5,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from config import load_flight_config
 from database import connect
+from systems import HANDLERS
 
 
-COMMANDS = {
-    "CCS": {"REPORT"},
-    "FDS": {"SELF_TEST", "SET_SAMPLE_RATE"},
-    "AACS": {"STATUS", "HOLD", "TRACK"},
-    "RTG": {"READ_POWER"},
-    "NAV": {"SOLVE"},
-}
+def catalog() -> dict:
+    return load_flight_config()
 
 
 def _rows(query: str, parameters: tuple = ()) -> list[dict[str, Any]]:
@@ -32,7 +29,7 @@ def _rows(query: str, parameters: tuple = ()) -> list[dict[str, Any]]:
 def systems() -> list[dict[str, Any]]:
     return _rows(
         "SELECT system_code, display_name, state, mode, command_count, last_error, updated_at "
-        "FROM subsystems ORDER BY FIELD(system_code, 'CCS', 'FDS', 'AACS', 'RTG', 'NAV')"
+        "FROM subsystems"
     )
 
 
@@ -75,45 +72,14 @@ def record_command(request: dict[str, Any]) -> dict[str, Any]:
     command_name = str(request.get("command", "")).upper()
     parameters = request.get("parameters", {})
     operator_name = str(request.get("operator", "local-operator"))[:80]
-    if system_code not in COMMANDS or command_name not in COMMANDS[system_code]:
+    flight_config = load_flight_config()
+    command_defs = flight_config["commands"]["systems"]
+    system_defs = {item["system_code"]: item for item in flight_config["systems"]["systems"]}
+    allowed = {item["name"] for item in command_defs.get(system_code, [])}
+    if system_code not in HANDLERS or system_code not in system_defs or command_name not in allowed:
         raise ValueError("That system command is not in the simulated command allowlist.")
     if not isinstance(parameters, dict):
         raise ValueError("parameters must be a JSON object.")
-
-    mode: str | None = None
-    metric_name: str
-    metric_value: str
-    metric_units = ""
-    if (system_code, command_name) == ("CCS", "REPORT"):
-        metric_name, metric_value = "computer_state", "NOMINAL (SIMULATED)"
-        result_text = "CCS report recorded."
-    elif (system_code, command_name) == ("FDS", "SELF_TEST"):
-        metric_name, metric_value = "self_test", "PASS (SIMULATED)"
-        result_text = "FDS self-test passed in the simulator."
-    elif (system_code, command_name) == ("FDS", "SET_SAMPLE_RATE"):
-        try:
-            rate = int(parameters.get("hertz"))
-        except (TypeError, ValueError) as error:
-            raise ValueError("SET_SAMPLE_RATE requires integer parameters.hertz from 1 to 10.") from error
-        if not 1 <= rate <= 10:
-            raise ValueError("SET_SAMPLE_RATE hertz must be from 1 to 10.")
-        metric_name, metric_value, metric_units = "sample_rate", str(rate), "Hz"
-        result_text = f"FDS simulated sample rate set to {rate} Hz."
-    elif (system_code, command_name) == ("AACS", "STATUS"):
-        metric_name, metric_value = "attitude_mode", "CURRENT MODE"
-        result_text = "AACS status sampled."
-    elif (system_code, command_name) == ("AACS", "HOLD"):
-        mode, metric_name, metric_value = "HOLD", "control_mode", "HOLD"
-        result_text = "AACS entered simulated HOLD mode."
-    elif (system_code, command_name) == ("AACS", "TRACK"):
-        mode, metric_name, metric_value = "TRACK", "control_mode", "TRACK"
-        result_text = "AACS entered simulated TRACK mode."
-    elif (system_code, command_name) == ("RTG", "READ_POWER"):
-        metric_name, metric_value, metric_units = "electrical_power", "470", "W"
-        result_text = "Simulated RTG power sample recorded."
-    else:  # NAV.SOLVE
-        metric_name, metric_value = "navigation_solution", "NEW SIMULATED FIX"
-        result_text = "Synthetic navigation solution generated."
 
     connection = connect()
     try:
@@ -126,18 +92,16 @@ def record_command(request: dict[str, Any]) -> dict[str, Any]:
         subsystem = cursor.fetchone()
         if subsystem is None:
             raise ValueError("The requested subsystem has not been initialized in the database.")
-        if (system_code, command_name) == ("AACS", "STATUS"):
-            metric_value = subsystem["mode"]
-            result_text = f"AACS status sampled: current mode is {metric_value}."
+        result = HANDLERS[system_code].simulate(command_name, parameters, subsystem["mode"])
 
         cursor.execute(
             "INSERT INTO command_records "
             "(system_code, command_name, parameters, operator_name, command_state, result_text, completed_at) "
             "VALUES (%s, %s, %s, %s, 'EXECUTED', %s, CURRENT_TIMESTAMP(3))",
-            (system_code, command_name, json.dumps(parameters), operator_name, result_text),
+            (system_code, command_name, json.dumps(parameters), operator_name, result.result_text),
         )
         command_id = cursor.lastrowid
-        if mode is None:
+        if result.mode is None:
             cursor.execute(
                 "UPDATE subsystems SET command_count = command_count + 1, last_error = NULL "
                 "WHERE system_code = %s",
@@ -147,25 +111,34 @@ def record_command(request: dict[str, Any]) -> dict[str, Any]:
             cursor.execute(
                 "UPDATE subsystems SET mode = %s, command_count = command_count + 1, last_error = NULL "
                 "WHERE system_code = %s",
-                (mode, system_code),
+                (result.mode, system_code),
             )
+
+        telemetry_config = flight_config["telemetry"]
         cursor.execute(
             "INSERT INTO telemetry_records "
-            "(system_code, parameter_name, value_text, units, quality) "
-            "VALUES (%s, %s, %s, %s, 'SIMULATED')",
-            (system_code, metric_name, metric_value, metric_units),
+            "(system_code, parameter_name, value_text, units, quality, source) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (system_code, result.telemetry_name, result.telemetry_value, result.units,
+             telemetry_config["default_quality"], telemetry_config["default_source"]),
         )
         cursor.execute(
             "INSERT INTO event_records (system_code, severity, event_code, message, details) "
             "VALUES (%s, 'INFO', %s, %s, %s)",
-            (system_code, command_name, result_text, json.dumps({"command_id": command_id})),
+            (system_code, command_name, result.result_text, json.dumps({"command_id": command_id})),
         )
-        if command_name == "SOLVE":
+        if result.navigation_solution is not None:
+            solution = result.navigation_solution
             cursor.execute(
                 "INSERT INTO navigation_solutions "
-                "(position_x_km, position_y_km, position_z_km, velocity_x_km_s, velocity_y_km_s, "
-                "velocity_z_km_s, attitude_qw, attitude_qx, attitude_qy, attitude_qz, quality, source) "
-                "VALUES (1.8e10, -2.1e10, 8.0e9, 9.2, 11.1, -2.4, 1, 0, 0, 0, 'GOOD', 'simulated-star-tracker')"
+                "(reference_frame, position_x_km, position_y_km, position_z_km, "
+                "velocity_x_km_s, velocity_y_km_s, velocity_z_km_s, attitude_qw, attitude_qx, "
+                "attitude_qy, attitude_qz, quality, source) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (solution["reference_frame"], solution["position_x_km"], solution["position_y_km"],
+                 solution["position_z_km"], solution["velocity_x_km_s"], solution["velocity_y_km_s"],
+                 solution["velocity_z_km_s"], solution["attitude_qw"], solution["attitude_qx"],
+                 solution["attitude_qy"], solution["attitude_qz"], solution["quality"], solution["source"]),
             )
         connection.commit()
         cursor.close()
@@ -174,8 +147,8 @@ def record_command(request: dict[str, Any]) -> dict[str, Any]:
             "system_code": system_code,
             "command": command_name,
             "state": "EXECUTED",
-            "result": result_text,
-            "quality": "SIMULATED",
+            "result": result.result_text,
+            "quality": telemetry_config["default_quality"],
         }
     except Exception:
         connection.rollback()

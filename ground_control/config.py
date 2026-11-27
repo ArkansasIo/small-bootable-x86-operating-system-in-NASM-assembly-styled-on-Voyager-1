@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import json
 import tomllib
 
 
@@ -30,4 +31,13 @@ def load_config() -> dict:
             "password": os.environ.get("VOYAGER_DB_PASSWORD", mysql.get("password", "")),
             "connection_timeout": int(mysql.get("connection_timeout", 5)),
         },
+    }
+
+
+def load_flight_config() -> dict:
+    config_dir = ROOT / "config"
+    names = ("systems", "commands", "navigation", "telemetry")
+    return {
+        name: json.loads((config_dir / f"{name}.json").read_text(encoding="utf-8"))
+        for name in names
     }

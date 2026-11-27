@@ -1,23 +1,8 @@
-const commandOptions = {
-  CCS: ["REPORT"],
-  FDS: ["SELF_TEST", "SET_SAMPLE_RATE"],
-  AACS: ["STATUS", "HOLD", "TRACK"],
-  RTG: ["READ_POWER"],
-  NAV: ["SOLVE"],
-};
-
-const systemNames = {
-  CCS: "COMMAND COMPUTER",
-  FDS: "FLIGHT DATA SYSTEM",
-  AACS: "ATTITUDE CONTROL",
-  RTG: "POWER MODEL",
-  NAV: "NAVIGATION SERVICE",
-};
-
 const systemSelect = document.querySelector("#system-select");
 const commandSelect = document.querySelector("#command-select");
 const rateField = document.querySelector("#rate-field");
 const feedback = document.querySelector("#command-feedback");
+let flightCatalog = { systems: { systems: [] }, commands: { systems: {} } };
 
 function setConnection(connected, label = connected ? "API ONLINE" : "API OFFLINE") {
   const status = document.querySelector("#connection-label");
@@ -39,14 +24,33 @@ function updateClock() {
 }
 
 function updateCommands() {
+  const previousCommand = commandSelect.value;
   commandSelect.replaceChildren();
-  for (const command of commandOptions[systemSelect.value] ?? []) {
+  const commands = flightCatalog.commands.systems[systemSelect.value] ?? [];
+  for (const command of commands) {
     const option = document.createElement("option");
-    option.value = command;
-    option.textContent = command.replaceAll("_", " ");
+    option.value = command.name;
+    option.textContent = command.label;
     commandSelect.append(option);
   }
+  if (commands.some((command) => command.name === previousCommand)) commandSelect.value = previousCommand;
   rateField.hidden = !(systemSelect.value === "FDS" && commandSelect.value === "SET_SAMPLE_RATE");
+}
+
+function renderCatalog(catalog) {
+  const previousSystem = systemSelect.value;
+  flightCatalog = catalog;
+  systemSelect.replaceChildren();
+  for (const system of catalog.systems.systems) {
+    const option = document.createElement("option");
+    option.value = system.system_code;
+    option.textContent = `${system.system_code} · ${system.ui_name}`;
+    systemSelect.append(option);
+  }
+  if (catalog.systems.systems.some((system) => system.system_code === previousSystem)) {
+    systemSelect.value = previousSystem;
+  }
+  updateCommands();
 }
 
 function renderSystems(systems) {
@@ -67,7 +71,8 @@ function renderSystems(systems) {
     header.append(code, state);
     const name = document.createElement("p");
     name.className = "system-name";
-    name.textContent = systemNames[system.system_code] ?? system.display_name;
+    const systemConfig = flightCatalog.systems.systems.find((item) => item.system_code === system.system_code);
+    name.textContent = systemConfig?.ui_name ?? system.display_name;
     const mode = document.createElement("div");
     mode.className = "system-mode";
     mode.innerHTML = "<span>OPERATING MODE</span>";
@@ -197,11 +202,12 @@ async function getJson(path) {
 
 async function refresh() {
   try {
-    const [systems, telemetry, events, navigation, commands] = await Promise.all([
-      getJson("/api/v1/systems"), getJson("/api/v1/telemetry?limit=8"),
+    const [catalog, systems, telemetry, events, navigation, commands] = await Promise.all([
+      getJson("/api/v1/catalog"), getJson("/api/v1/systems"), getJson("/api/v1/telemetry?limit=8"),
       getJson("/api/v1/events?limit=8"), getJson("/api/v1/navigation/latest"),
       getJson("/api/v1/commands?limit=8"),
     ]);
+    renderCatalog(catalog);
     renderSystems(systems);
     renderTelemetry(telemetry);
     renderEvents(events);
@@ -265,7 +271,6 @@ document.querySelector("#solve-button").addEventListener("click", async (event) 
 
 systemSelect.addEventListener("change", updateCommands);
 commandSelect.addEventListener("change", updateCommands);
-updateCommands();
 updateClock();
 setInterval(updateClock, 1000);
 refresh();

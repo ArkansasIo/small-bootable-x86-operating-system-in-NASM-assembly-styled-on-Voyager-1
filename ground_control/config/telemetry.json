@@ -1,0 +1,9 @@
+{
+  "simulation_only": true,
+  "default_quality": "SIMULATED",
+  "default_source": "ground-control-simulator",
+  "rtg_power_watts": 470,
+  "event_history_limit": 250,
+  "telemetry_history_limit": 250,
+  "command_history_limit": 250
+}

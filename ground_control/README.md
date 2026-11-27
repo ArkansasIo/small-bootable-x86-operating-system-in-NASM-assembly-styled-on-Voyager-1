@@ -8,8 +8,10 @@ This is a local ground-side companion for the NASM boot image. It provides a MyS
 - `database/schema.sql` creates subsystem, telemetry, command, navigation, and event tables.
 - `database/seed.sql` inserts the modeled CCS, FDS, AACS, RTG, and NAV systems and one synthetic navigation fix.
 - `config.example.toml` documents the settings; `config.toml` is local and ignored by Git.
+- `config/systems.json`, `config/commands.json`, `config/navigation.json`, and `config/telemetry.json` define the system catalog, command controls, synthetic navigation values, and telemetry settings.
 - `server.py` serves the localhost-only HTTP API and static GUI.
 - `service.py` validates the simulated command allowlist and records command effects in MySQL.
+- `systems/` contains one command handler per modeled subsystem, plus the shared command-result structure.
 - `web/` contains the dashboard files.
 
 ## Windows setup
@@ -26,6 +28,7 @@ The service refuses non-loopback bind addresses. Keep MySQL bound to the local m
 ## API
 
 - `GET /api/v1/health` - API and MySQL availability
+- `GET /api/v1/catalog` - configured systems, controls, and simulated data settings
 - `GET /api/v1/systems` - current simulated subsystem states
 - `GET /api/v1/telemetry?limit=100` - most recent telemetry records
 - `GET /api/v1/events?limit=100` - event recorder entries

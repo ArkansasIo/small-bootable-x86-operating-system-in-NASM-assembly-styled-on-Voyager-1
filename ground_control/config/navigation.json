@@ -1,0 +1,21 @@
+{
+  "simulation_only": true,
+  "reference_frame": "SIMULATED_HELIOCENTRIC",
+  "position_units": "km",
+  "velocity_units": "km/s",
+  "attitude_representation": "quaternion_wxyz",
+  "demo_solution": {
+    "position_x_km": 18000000000.0,
+    "position_y_km": -21000000000.0,
+    "position_z_km": 8000000000.0,
+    "velocity_x_km_s": 9.2,
+    "velocity_y_km_s": 11.1,
+    "velocity_z_km_s": -2.4,
+    "attitude_qw": 1.0,
+    "attitude_qx": 0.0,
+    "attitude_qy": 0.0,
+    "attitude_qz": 0.0,
+    "quality": "GOOD",
+    "source": "simulated-star-tracker"
+  }
+}

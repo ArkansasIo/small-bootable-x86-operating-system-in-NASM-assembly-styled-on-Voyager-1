@@ -81,7 +81,9 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as error:
                 self.send_json(503, {"ok": False, "database": "unavailable", "error": str(error)})
             return
-        if route == "/api/v1/systems":
+        if route == "/api/v1/catalog":
+            self.respond_with(service.catalog)
+        elif route == "/api/v1/systems":
             self.respond_with(lambda: service.systems())
         elif route == "/api/v1/telemetry":
             self.respond_with(lambda: service.telemetry(self.query_limit(parsed.query)))

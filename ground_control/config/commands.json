@@ -1,0 +1,22 @@
+{
+  "systems": {
+    "CCS": [
+      {"name": "REPORT", "label": "Report status", "description": "Record modeled CCS status."}
+    ],
+    "FDS": [
+      {"name": "SELF_TEST", "label": "Run self-test", "description": "Record a simulated FDS self-test."},
+      {"name": "SET_SAMPLE_RATE", "label": "Set sample rate", "description": "Set the simulator telemetry sample rate.", "parameter": {"name": "hertz", "type": "integer", "minimum": 1, "maximum": 10, "units": "Hz"}}
+    ],
+    "AACS": [
+      {"name": "STATUS", "label": "Read status", "description": "Record the current simulated AACS mode."},
+      {"name": "HOLD", "label": "Enter hold mode", "description": "Set the simulated pointing mode to HOLD."},
+      {"name": "TRACK", "label": "Enter track mode", "description": "Set the simulated pointing mode to TRACK."}
+    ],
+    "RTG": [
+      {"name": "READ_POWER", "label": "Read power", "description": "Record a synthetic power sample."}
+    ],
+    "NAV": [
+      {"name": "SOLVE", "label": "Generate navigation fix", "description": "Record a synthetic navigation solution."}
+    ]
+  }
+}

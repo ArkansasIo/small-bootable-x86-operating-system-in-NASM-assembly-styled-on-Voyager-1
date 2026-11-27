@@ -1,0 +1,10 @@
+{
+  "simulation_only": true,
+  "systems": [
+    {"system_code": "CCS", "display_name": "Command Computer System", "ui_name": "COMMAND COMPUTER", "initial_state": "READY", "initial_mode": "SEQUENCE_READY", "role": "Command sequencing and onboard computer status model."},
+    {"system_code": "FDS", "display_name": "Flight Data System", "ui_name": "FLIGHT DATA SYSTEM", "initial_state": "READY", "initial_mode": "TELEMETRY", "role": "Telemetry collection and recorder status model."},
+    {"system_code": "AACS", "display_name": "Attitude and Articulation Control", "ui_name": "ATTITUDE CONTROL", "initial_state": "READY", "initial_mode": "TRACK", "role": "Attitude mode and pointing status model."},
+    {"system_code": "RTG", "display_name": "Radioisotope Power Model", "ui_name": "POWER MODEL", "initial_state": "READY", "initial_mode": "SIMULATED", "role": "Synthetic power telemetry model."},
+    {"system_code": "NAV", "display_name": "Navigation Solution Service", "ui_name": "NAVIGATION SERVICE", "initial_state": "READY", "initial_mode": "SIMULATED", "role": "Synthetic position, velocity, and attitude solution model."}
+  ]
+}

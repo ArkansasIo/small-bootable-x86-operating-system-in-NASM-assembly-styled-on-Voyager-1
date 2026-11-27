@@ -44,7 +44,7 @@ The Windows build also creates `output/Voyager-X86.exe` when MinGW GCC is instal
 
 ## Ground-control companion
 
-`ground_control/` contains a separate localhost API and browser GUI with a MySQL schema for modeled subsystem states, telemetry, commands, events, and navigation solutions. The dashboard command controls are simulation-only and do not communicate with the bare-metal kernel. See [ground_control/README.md](ground_control/README.md) for MySQL setup and API details.
+`ground_control/` contains a separate localhost API and browser GUI with a MySQL schema, configuration files, and per-subsystem command handlers for modeled CCS, FDS, AACS, RTG, and navigation systems. Its controls are simulation-only and do not communicate with the bare-metal kernel. See [ground_control/README.md](ground_control/README.md) for setup and API details.
 
 To build a different command sequence, pass its `.seq` file on Windows or set `SEQUENCE` with GNU Make. The selected sequence is compiled into the boot image; runtime disk upload is not implemented yet.
 
