@@ -7,7 +7,7 @@ A small, bootable x86 operating-system experiment written in NASM. It models the
 - BIOS boot sector loads a fixed 32-sector kernel image from a 1.44 MB floppy layout.
 - Kernel enters 32-bit protected mode and writes directly to VGA text memory.
 - CCS, FDS, AACS, and RTG are represented as objects with vtables.
-- A built-in `BOOT_DIAGNOSTICS` command sequence invokes subsystem telemetry callbacks.
+- A bytecode-driven `BOOT_DIAGNOSTICS` interpreter dispatches CCS, FDS, AACS, and RTG telemetry commands.
 - RTG telemetry is explicitly simulated; this project runs on a PC emulator.
 
 ## Requirements
@@ -51,7 +51,7 @@ Each vtable contains initialize, execute, shutdown, and telemetry callbacks.
 
 ## Command-sequence direction
 
-The current diagnostic sequence is compiled into the kernel. The next milestone is a text sequence parser and interpreter supporting commands such as `CCS.INIT`, `FDS.SELF_TEST`, `AACS.STATUS`, `RTG.READ_POWER`, `WAIT`, and `END`, followed by serial-console input and interrupt-driven timing.
+The current diagnostic sequence is compiled into the kernel as a small opcode stream. The interpreter validates each opcode and dispatches through a function table. The next milestone is a text sequence parser supporting commands such as `CCS.INIT`, `FDS.SELF_TEST`, `AACS.STATUS`, `RTG.READ_POWER`, `WAIT`, and `END`, followed by serial-console input and interrupt-driven timing.
 
 ## Repository layout
 
