@@ -8,6 +8,8 @@ A small, bootable x86 operating-system experiment written in NASM. It models the
 - Kernel enters 32-bit protected mode and writes directly to VGA text memory.
 - CCS, FDS, AACS, and RTG are represented as objects with vtables.
 - A bytecode-driven `BOOT_DIAGNOSTICS` interpreter dispatches CCS, FDS, AACS, and RTG telemetry commands.
+- The sequence cursor is stored independently of callback registers, preventing console/object routines from corrupting interpreter progress.
+- Invalid opcodes terminate the sequence with a diagnostic; the normal end opcode prints a completion message.
 - RTG telemetry is explicitly simulated; this project runs on a PC emulator.
 
 ## Requirements
@@ -49,9 +51,19 @@ Each subsystem object has four 32-bit fields:
 
 Each vtable contains initialize, execute, shutdown, and telemetry callbacks.
 
-## Command-sequence direction
+## Command-sequence format
 
-The current diagnostic sequence is compiled into the kernel as a small opcode stream. The interpreter validates each opcode and dispatches through a function table. The next milestone is a text sequence parser supporting commands such as `CCS.INIT`, `FDS.SELF_TEST`, `AACS.STATUS`, `RTG.READ_POWER`, `WAIT`, and `END`, followed by serial-console input and interrupt-driven timing.
+The diagnostic program is a byte stream. Each opcode indexes a validated dispatch table; `0xFF` ends the program.
+
+| Opcode | Command | Action |
+|---:|---|---|
+| `0x00` | `CCS.REPORT` | Emit CCS telemetry |
+| `0x01` | `FDS.SELF_TEST` | Emit FDS telemetry |
+| `0x02` | `AACS.STATUS` | Emit AACS telemetry |
+| `0x03` | `RTG.READ_POWER` | Emit simulated RTG telemetry |
+| `0xFF` | `END` | Finish the sequence |
+
+The interpreter saves its instruction pointer in kernel memory between callbacks because subsystem and console routines use ESI for their own string/object arguments. Unknown opcodes are rejected instead of indexing beyond the dispatch table.
 
 ## Repository layout
 
@@ -59,5 +71,5 @@ The current diagnostic sequence is compiled into the kernel as a small opcode st
 - `kernel/kernel.asm` — protected-mode entry and kernel startup
 - `kernel/console.asm` — VGA text console
 - `kernel/subsystems.asm` — subsystem objects and vtables
-- `kernel/sequence.asm` — initial diagnostic sequence
+- `kernel/sequence.asm` — bytecode diagnostic interpreter
 - `Makefile` — image build and QEMU run targets
