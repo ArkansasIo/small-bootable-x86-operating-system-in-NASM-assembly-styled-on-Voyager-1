@@ -29,11 +29,12 @@ run_boot_sequence:
 .bad_opcode:
     mov esi, msg_bad_opcode
     call console_write
-    jmp .finished
+    jmp .exit
 
 .finished:
     mov esi, msg_sequence_done
     call console_write
+.exit:
     popad
     ret
 
