@@ -6,9 +6,10 @@ A small, bootable x86 operating-system experiment written in NASM and styled aft
 
 - BIOS boot sector loads a fixed 32-sector kernel from a 1.44 MB floppy image.
 - Kernel enters 32-bit protected mode and writes to VGA text memory.
-- CCS, FDS, AACS, and RTG are represented by objects with vtables.
+- CCS, FDS, AACS, RTG, and NAV are represented by objects with vtables.
 - A readable command sequence compiles into an embedded bytecode program. Commands invoke each subsystem's execute and telemetry vtable slots; failures abort the sequence.
-- RTG telemetry is simulated. This project runs on a PC emulator.
+- After the boot sequence, an interactive command console accepts keyboard commands (polled PS/2 driver, scrolling VGA console, hardware cursor).
+- All telemetry is simulated. This project runs on a PC emulator.
 
 ## Requirements
 
@@ -64,14 +65,15 @@ The boot sector is at LBA 0. It reads sectors 2 onward using legacy floppy CHS g
 
 ## Object model
 
-Each subsystem object has four 32-bit fields:
+Each subsystem object has five 32-bit fields:
 
 | Offset | Field | Meaning |
 |---:|---|---|
 | 0 | vtable | Pointer to four callback addresses |
 | 4 | status | Offline or ready |
 | 8 | flags | Reserved capability/status bits |
-| 12 | last_error | Reserved error code |
+| 12 | last_error | Nonzero after a failed execute; cleared by initialize |
+| 16 | name | Pointer to the subsystem's display name |
 
 Each vtable contains initialize, execute, shutdown, and telemetry callbacks.
 
@@ -90,11 +92,49 @@ END
 
 Supported commands are `CCS.REPORT`, `FDS.SELF_TEST`, `AACS.STATUS`, `RTG.READ_POWER`, and `END`. Every program must terminate with `END`, and commands after `END` are rejected.
 
+## Interactive console
+
+When the boot sequence finishes, the kernel starts a command console at the `VGR-1>` prompt. Commands are case-insensitive. Up arrow recalls the previous command, Esc clears the line, and Backspace edits. Errors are shown in red.
+
+General commands:
+
+| Command | Action |
+|---|---|
+| `HELP` (or `?`) | List general commands. `HELP CCS`, `HELP FDS`, `HELP AACS`, `HELP RTG`, `HELP NAV` list one subsystem; `HELP ALL` lists everything |
+| `STATUS` | Table of every subsystem's state, error code, and counter, plus AACS mode, FDS rate, and RTG power |
+| `RUN` | Re-run the stored BOOT_DIAGNOSTICS sequence |
+| `SEQ` | List the steps of the stored sequence |
+| `TIME` | Read the spacecraft clock from the CMOS real-time clock |
+| `VER` | Show flight software version |
+| `ECHO <text>` | Print text |
+| `CLEAR` (or `CLS`) | Clear the screen |
+| `REBOOT` | Restart the flight computer |
+| `HALT` | Halt the processor |
+
+Subsystem commands (every subsystem also has `.TLM`, `.INIT`, and `.SHUTDOWN`):
+
+| Command | Action |
+|---|---|
+| `CCS.REPORT` | Execute a CCS command and report telemetry |
+| `FDS.SELF_TEST` | Run the FDS self-test |
+| `FDS.SET_SAMPLE_RATE <1-10>` | Set the telemetry sample rate in Hz |
+| `AACS.STATUS` | Sample the attitude solution |
+| `AACS.HOLD` / `AACS.TRACK` | Set the pointing mode |
+| `RTG.READ_POWER` | Acquire a power sample (output decays slowly with use) |
+| `NAV.SOLVE` | Generate a navigation fix |
+| `<SYS>.TLM` | Read that subsystem's telemetry |
+| `<SYS>.INIT` | Bring the subsystem online and clear its error code |
+| `<SYS>.SHUTDOWN` | Take the subsystem offline |
+
+Commands sent to an offline subsystem are rejected, and its error code is set by a failed execute. `RUN` aborts if any subsystem in the sequence is offline. The command set matches the ground-control companion's `config/commands.json`. The console is simulation-only and does not talk to ground control.
+
 ## Repository layout
 
 - `boot/boot.asm` - BIOS boot sector
 - `kernel/kernel.asm` - protected-mode entry and startup
-- `kernel/console.asm` - VGA text console
+- `kernel/console.asm` - VGA text console (scrolling, colors, cursor, number output)
+- `kernel/keyboard.asm` - polled PS/2 keyboard driver
+- `kernel/shell.asm` - interactive command console and command table
 - `kernel/subsystems.asm` - subsystem objects and vtables
 - `kernel/sequence.asm` - bytecode interpreter
 - `sequences/BOOT_DIAGNOSTICS.seq` - readable example command sequence

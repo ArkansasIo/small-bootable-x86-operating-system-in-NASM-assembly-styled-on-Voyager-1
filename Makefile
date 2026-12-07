@@ -22,7 +22,7 @@ $(BUILD)/boot_diagnostics.inc: $(SEQUENCE) tools/assemble_sequence.py FORCE | $(
 
 FORCE:
 
-$(BUILD)/kernel.bin: kernel/kernel.asm kernel/console.asm kernel/subsystems.asm kernel/sequence.asm $(BUILD)/boot_diagnostics.inc | $(BUILD)
+$(BUILD)/kernel.bin: kernel/kernel.asm kernel/console.asm kernel/subsystems.asm kernel/sequence.asm kernel/keyboard.asm kernel/shell.asm $(BUILD)/boot_diagnostics.inc | $(BUILD)
 	$(NASM) -I./ -f bin $< -o $@
 	test $$(wc -c < $@) -le $(KERNEL_BYTES)
 

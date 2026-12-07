@@ -10,7 +10,8 @@ kernel_entry:
     mov eax, cr0
     or eax, 1
     mov cr0, eax
-    jmp CODE_SEG:(protected_entry - 0x10000)
+    ; Flat code segment: far-jump with a 32-bit offset to the absolute entry.
+    jmp dword CODE_SEG:protected_entry
 
 BITS 32
 protected_entry:
@@ -29,7 +30,7 @@ protected_entry:
     mov esi, boot_text
     call console_write
 
-    ; Bring up the four modeled spacecraft subsystems.
+    ; Bring up the five modeled spacecraft subsystems.
     mov esi, ccs_object
     call subsystem_initialize
     mov esi, fds_object
@@ -38,11 +39,15 @@ protected_entry:
     call subsystem_initialize
     mov esi, rtg_object
     call subsystem_initialize
+    mov esi, nav_object
+    call subsystem_initialize
 
     mov esi, sequence_text
     call console_write
     call run_boot_sequence
 
+    ; Hand control to the interactive command console (never returns).
+    call shell_run
 .halt:
     hlt
     jmp .halt
@@ -50,6 +55,8 @@ protected_entry:
 %include "kernel/console.asm"
 %include "kernel/subsystems.asm"
 %include "kernel/sequence.asm"
+%include "kernel/keyboard.asm"
+%include "kernel/shell.asm"
 
 BITS 32
 align 8
@@ -57,7 +64,7 @@ gdt_start:
     dq 0
 gdt_code:
     dw 0xFFFF, 0
-    db 0x01, 0x9A, 0xCF, 0
+    db 0, 0x9A, 0xCF, 0
 gdt_data:
     dw 0xFFFF, 0
     db 0, 0x92, 0xCF, 0
